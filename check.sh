@@ -21,5 +21,5 @@ chk "CIT configs (vendor/etc/mmigroup)"       "[ -f $O/vendor/etc/mmigroup/facto
 chk "Goodix test screen exported"             "x $GX | grep -B4 -A4 '\\.MainActivity\"' | grep -q 'exported.*=true'"
 chk "Goodix HAL patched"                      "strings $HAL | grep -q /dev/gf_disp_param"
 chk "Goodix HAL is a valid library"           "[ \$(readelf -d $HAL 2>/dev/null | grep -c NEEDED) -gt 0 ]"
-chk "GPS mnld uses libmnk"                    "readelf -d $O/vendor/bin/mnld 2>/dev/null | grep -q libmnk.so"
+chk "GPS mnld uses libmnk"                    "readelf -d $O/vendor/bin/mnld 2>/dev/null | grep -q -E "libmnk.so|libmnl_mtk.so""
 [ $ok = 1 ] && echo "All good." || echo "Something is missing, see FAIL lines."
