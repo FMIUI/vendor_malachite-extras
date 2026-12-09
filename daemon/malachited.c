@@ -35,6 +35,9 @@ static const char *const kWritable[] = {
     "/sys/class/smartpa/re25_calib",
     "/sys/class/smartpa/f0_calib",
     "/proc/sys/vm/swappiness",
+    "/sys/block/sd*/queue/scheduler",
+    "/sys/block/sd*/queue/read_ahead_kb",
+    "/proc/sys/net/ipv4/tcp_congestion_control",
     NULL};
 
 static const char *const kReadable[] = {
@@ -52,12 +55,17 @@ static const char *const kReadable[] = {
     "/sys/block/zram0/*",
     "/proc/sys/vm/swappiness",
     "/proc/swaps",
+    "/sys/block/sd*/queue/scheduler",
+    "/sys/block/sd*/queue/read_ahead_kb",
+    "/proc/sys/net/ipv4/tcp_congestion_control",
+    "/proc/sys/net/ipv4/tcp_available_congestion_control",
     NULL};
 
 static const char *const kListable[] = {
     "/sys/devices/system/cpu",
     "/sys/devices/system/cpu/cpufreq",
     "/sys/class/thermal",
+    "/sys/block",
     NULL};
 
 static int allowed(const char *path, const char *const *list) {
