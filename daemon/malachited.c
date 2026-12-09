@@ -42,9 +42,10 @@ static const char *const kReadable[] = {
     "/sys/devices/system/cpu/cpu*/online",
     "/proc/gpufreqv2/fix_target_opp_index",
     "/sys/kernel/ged/hal/custom_upbound_gpu_freq",
-    "/sys/kernel/ged/hal/current_freqency",
+    "/sys/kernel/ged/hal/*",
     "/sys/devices/platform/goodix_ts.0/goodix_ts_report_rate",
     "/sys/class/thermal/thermal_message/sconfig",
+    "/proc/stat",
     "/sys/class/thermal/thermal_zone*/type",
     "/sys/class/thermal/thermal_zone*/temp",
     "/sys/class/smartpa/*",
@@ -223,6 +224,20 @@ static void do_wakeups(int c) {
     closedir(d);
 }
 
+/* Several reads in one reply, one line per path in request order: the first line of the file,
+ * or "-" if the path is not allowed or cannot be read. The Parts dashboard polls about 15
+ * values every second; one request instead of 15 keeps that cheap. */
+static void do_multi(int c, char *args) {
+    reply(c, "ok\n");
+    char *save = NULL;
+    for (char *p = strtok_r(args, " ", &save); p != NULL; p = strtok_r(NULL, " ", &save)) {
+        char v[256];
+        if (!allowed(p, kReadable) || read_small(p, v, sizeof(v)) < 0) strcpy(v, "-");
+        reply(c, v);
+        reply(c, "\n");
+    }
+}
+
 #define GF_NODE "/sys/devices/virtual/mi_display/disp_feature/disp-DSI-0/disp_param"
 
 static int gf_fix(void) {
@@ -256,7 +271,7 @@ static void do_gfprep(int c) {
 static void handle(int c) {
     struct timeval tv = {2, 0};
     setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-    char line[320];
+    char line[2048];
     size_t len = 0;
     while (len < sizeof(line) - 1) {
         ssize_t n = read(c, line + len, 1);
@@ -285,6 +300,8 @@ static void handle(int c) {
         if (sp == NULL) { reply(c, "err usage\n"); return; }
         *sp = '\0';
         do_zram(c, sz, sp + 1);
+    } else if (strncmp(line, "m ", 2) == 0) {
+        do_multi(c, line + 2);
     } else if (strcmp(line, "wk") == 0) {
         do_wakeups(c);
     } else if (strcmp(line, "gfprep") == 0) {
