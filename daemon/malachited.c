@@ -184,6 +184,45 @@ static void do_zram(int c, const char *size_str, const char *algo) {
     reply(c, "ok\n");
 }
 
+/* Reads one short sysfs value into buf, without its trailing newline. */
+static int read_small(const char *path, char *buf, size_t n) {
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return -1;
+    ssize_t r = read(fd, buf, n - 1);
+    close(fd);
+    if (r < 0) return -1;
+    buf[r] = '\0';
+    char *nl = strchr(buf, '\n');
+    if (nl != NULL) *nl = '\0';
+    return 0;
+}
+
+/* Every kernel wakeup source in one reply, one per line: name, wakeup_count, active_count,
+ * total_time_ms, separated by tabs. Parts' battery monitor reads this instead of hundreds of
+ * single reads. */
+static void do_wakeups(int c) {
+    DIR *d = opendir("/sys/class/wakeup");
+    if (d == NULL) { reply_err(c, "opendir", errno); return; }
+    reply(c, "ok\n");
+    struct dirent *e;
+    char p[256], name[128], wc[32], ac[32], tt[32], line[256];
+    while ((e = readdir(d)) != NULL) {
+        if (e->d_name[0] == '.') continue;
+        snprintf(p, sizeof(p), "/sys/class/wakeup/%s/name", e->d_name);
+        if (read_small(p, name, sizeof(name)) < 0 || name[0] == '\0') continue;
+        for (char *q = name; *q; q++) if (*q == '\t') *q = ' ';
+        snprintf(p, sizeof(p), "/sys/class/wakeup/%s/wakeup_count", e->d_name);
+        if (read_small(p, wc, sizeof(wc)) < 0) strcpy(wc, "0");
+        snprintf(p, sizeof(p), "/sys/class/wakeup/%s/active_count", e->d_name);
+        if (read_small(p, ac, sizeof(ac)) < 0) strcpy(ac, "0");
+        snprintf(p, sizeof(p), "/sys/class/wakeup/%s/total_time_ms", e->d_name);
+        if (read_small(p, tt, sizeof(tt)) < 0) strcpy(tt, "0");
+        snprintf(line, sizeof(line), "%s\t%s\t%s\t%s\n", name, wc, ac, tt);
+        reply(c, line);
+    }
+    closedir(d);
+}
+
 #define GF_NODE "/sys/devices/virtual/mi_display/disp_feature/disp-DSI-0/disp_param"
 
 static int gf_fix(void) {
@@ -246,6 +285,8 @@ static void handle(int c) {
         if (sp == NULL) { reply(c, "err usage\n"); return; }
         *sp = '\0';
         do_zram(c, sz, sp + 1);
+    } else if (strcmp(line, "wk") == 0) {
+        do_wakeups(c);
     } else if (strcmp(line, "gfprep") == 0) {
         do_gfprep(c);
     } else {
