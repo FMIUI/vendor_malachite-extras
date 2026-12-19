@@ -6,6 +6,9 @@ SEP=system/sepolicy
 MX=vendor/malachite-extras/sepolicy/plat_private
 { [ -d "$SEP/private" ] && [ -d "$MX" ]; } || { echo "run from the source root"; exit 1; }
 cp "$MX/malachited.te" "$SEP/private/malachited.te"
+# Android 16 and older have no platform_app_all (Android 17 groups platform apps under it).
+grep -qs "^attribute platform_app_all;" "$SEP/public/attributes" || \
+  sed -i 's/platform_app_all/platform_app/g' "$SEP/private/malachited.te"
 python3 - "$SEP" <<'PY'
 import re, sys, os
 cd = os.path.join(sys.argv[1], 'private/coredomain.te')
