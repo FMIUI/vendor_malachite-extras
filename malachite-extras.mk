@@ -20,4 +20,11 @@ PRODUCT_PACKAGES += mediatek-ims-base-cit mediatek-telephony-base-cit cit-mtk-li
 ifeq ($(wildcard hardware/interfaces/light/2.0/Android.bp),)
 PRODUCT_SOONG_NAMESPACES += vendor/malachite-extras/factory/light
 PRODUCT_PACKAGES += android.hardware.light@2.0_mx
+else
+# The prebuilt factory libraries don't pull in their HIDL dependencies, so on
+# trees that have the sources, ask for the vendor copies by name.
+PRODUCT_PACKAGES += \
+    android.frameworks.sensorservice@1.0.vendor \
+    android.hardware.light@2.0.vendor \
+    android.hardware.sensors@1.0.vendor
 endif
